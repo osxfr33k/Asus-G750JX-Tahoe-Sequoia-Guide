@@ -137,7 +137,7 @@ Because Apple dropped native Kepler GPU support after macOS Monterey, you must a
 ### C. Wi-Fi & Bluetooth (AzureWave AW-CE123H / Broadcom)
 * **Kext Load Order:** `Lilu.kext` -> `BlueToolFixup.kext` -> `BrcmFirmwareData.kext` -> `BrcmPatchRAM3` (alongside `AirportBrcmFixup.kext`).
 * **Bluetooth NVRAM Keys:** Ensure `bluetoothExternalDongleFailed` (`<00>`) and `bluetoothInternalControllerInfo` (`<00000000 00000000 00000000 0000>`) are present under `NVRAM -> Add -> 7C436110-AB2A-4BBB-A880-FE41995C9F82`.
-* **AirDrop & Continuity:** Verify your Ethernet (`AtherosE2200Ethernet`) is assigned as `en0` (Built-In) so `awdl0` peer-to-peer Wi-Fi initializes properly for AirDrop.
+* **AirDrop & Continuity:** Verify your Ethernet (`AtherosE2200Ethernet`) is assigned as `en1` (Built-In) so `awdl0` peer-to-peer Wi-Fi initializes properly for AirDrop.
 
 ### D. Power Management & Sleep Stability
 Run the following in Terminal to force pure S3 sleep / disable hibernation and prevent wake crashes:
