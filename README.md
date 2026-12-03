@@ -1,0 +1,125 @@
+# ASUS ROG G750JX — OpenCore UEFI Guide (macOS Sequoia & Tahoe)
+
+**Maintained by:** oSxFr33k | **Repository:** [github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide](https://github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide) | **Bootloader:** OpenCore UEFI | **Status:** Final Archived Release
+
+> **Final Release & Maintenance Notice:** This guide and the attached OpenCore UEFI EFI folder represent the final release for the ASUS ROG G750JX after years of maintaining support across successive macOS generations through macOS Sequoia and macOS Tahoe. This project is now feature-complete and archived—no further updates or maintenance will be provided by the author. Anyone who wishes to update OpenCore, kexts, or documentation for future releases is welcome to fork this repository, maintain their own build, or update the guide themselves.
+
+---
+
+## 1. Overview & Scope
+
+This repository provides a complete, pre-configured, and stable OpenCore UEFI `EFI` folder—attached directly in the GitHub repository ([github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide](https://github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide))—specifically tailored for the ASUS ROG G750JX laptop running macOS Sequoia and macOS Tahoe.
+
+* **What This Guide Covers:** Critical BIOS/NVRAM precautions, pre-installation SMBIOS setup, hardware-specific OpenCore configurations, post-install root patching with OpenCore Legacy Patcher (OCLP), audio/wireless setup, and known hardware quirks.
+* **What This Guide Does NOT Cover:** Step-by-step instructions on how to create a macOS installer USB or walk through the standard macOS installation wizard. For general Hackintosh setup procedures, refer to the official [Dortania OpenCore Install Guide](https://dortania.github.io/OpenCore-Install-Guide/) as well as the InsanelyMac, tonymacx86, and Olarila forums.
+
+---
+
+## 2. Hardware Specifications & Compatibility
+
+| Component | Specification | macOS Sequoia / Tahoe Status |
+| :--- | :--- | :--- |
+| **CPU** | Intel Core i7-4700HQ (Haswell) | **Working** — Native CPU power management (`SSDT-PLUG` / `EC`) |
+| **Chipset** | Intel HM87 Express | **Working** |
+| **Graphics (dGPU)** | NVIDIA GeForce GTX 770M (Kepler, 3GB) | **Working** — Requires OpenCore Legacy Patcher (OCLP) root patches |
+| **Graphics (iGPU)** | Intel HD Graphics 4600 | **Disabled in Hardware** (Dedicated MUX routing to dGPU) |
+| **Memory** | 4x 204-Pin DDR3L 1.35V SODIMM (up to 32GB) | **Working** — All 4 slots supported cleanly with `ReservedMemory` |
+| **Audio** | Realtek ALC282 (with internal subwoofer) | **Working** — `VoodooHDA_BL.kext` + Audio MIDI Setup Multi-Output |
+| **Ethernet** | Qualcomm Atheros AR8171 Gigabit | **Working** — `AtherosE2200Ethernet.kext` (`en1`) |
+| **Wi-Fi / Bluetooth** | Upgraded AzureWave AW-CE123H (BCM94352HMB) | **Working** (OCLP Root Patch + Kexts, `en0` Built-In). Keep the exact kext order in `config.plist`—**do not** swap `BrcmFirmwareData.kext` and `BrcmPatchRAM3.kext`. |
+| **Keyboard / Trackpad / Display** | PS/2 Backlit Keyboard + Synaptics/ELAN + Internal LCD | **Working** — `VoodooPS2Controller`, `AsusSMC`, and `AppleBacklightFixup` (`Fn+F3` / `Fn+F4` keyboard illumination & `Fn+F5` / `Fn+F6` LCD brightness hotkeys). |
+
+---
+
+## 3. CRITICAL: BIOS Backup & NVRAM Precautions
+
+The ASUS G750JX uses an older AMI Aptio IV UEFI firmware that is prone to NVRAM bloat over time, which can cause slow boots, boot loops, or inability to enter BIOS setup. Read these warnings carefully before making any changes.
+
+### Step A — Mandatory BIOS Backup
+1. **Recommended:** Use an external CH341A / SPI hardware flash programmer to dump a raw backup of the BIOS chip.
+2. **Alternative (Included Tool):** Boot into FreeDOS using a FAT32 USB drive containing the included `AFUDOS.exe` utility and run:
+   ```cmd
+   AFUDOS backup.rom /O
+   ```
+   Store `backup.rom` safely off the laptop.
+
+### Step B — Safe BIOS Reflashing Rules
+If you ever need to reflash your BIOS ROM using `AFUDOS.exe`, only use the following flags:
+```cmd
+AFUDOS your_bios.rom /P /B /N
+```
+* `/P` — Program main BIOS image | `/B` — Program Boot Block | `/N` — Program NVRAM
+
+> **WARNING — NEVER USE `/K`:** Do not include the `/K` flag (non-critical blocks). Using `/K` or doing a full-chip overwrite without preserving board data will wipe your laptop's unique MAC address, motherboard serial number, UUID, and factory Windows activation key.
+
+### Step C — Periodic NVRAM Clearing (`AFUDOS /N`)
+* Periodically boot into your FreeDOS USB drive and run `AFUDOS /N` to safely reset the NVRAM storage area without touching your BIOS firmware or hardware identifiers.
+* **Note:** Standard OpenCore `ResetNvramEntry.efi` alone does not always reclaim fragmented Aptio IV NVRAM blocks—`AFUDOS /N` is the definitive fix.
+
+### Step D — Keep `UEFI -> ReservedMemory` Intact
+Do not delete or disable the `UEFI -> ReservedMemory` entries in `config.plist` (specifically blocking the `0x1000c8000` region). Removing it causes `pmap_recycle_page` kernel panics and random desktop freezes.
+
+---
+
+## 4. Pre-Installation & `EFI` Folder Setup
+
+1. **Download the Attached `EFI` Folder:** Download the pre-configured OpenCore UEFI `EFI` folder attached directly in this GitHub repository ([github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide](https://github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide)). This same `EFI` structure works on both your macOS Installer USB and your internal macOS SSD.
+2. **Generate Unique SMBIOS Serials (Mandatory Before SSD Use):** Before copying the `EFI` folder to your internal SSD (and before signing into Apple ID / iCloud), generate unique serial numbers using [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and update `SystemSerialNumber`, `MLB`, `SystemUUID`, and `ROM` under `PlatformInfo -> Generic`.
+3. **BIOS Settings Checklist:** `SATA Mode: AHCI` | `Secure Boot: Disabled` | `Fast Boot: Disabled` | `XHCI Hand-off: Enabled` | `Launch CSM: Disabled (Pure UEFI)`
+
+---
+
+## 5. Key OpenCore Configuration Details
+
+### Boot Arguments (`boot-args`)
+```text
+-v keepsyms=1 applbkl=0 -applbklbeta agdpmod=vit9696 -no_compat_check -amfipassbeta -btlfxboardid ipc_control_port_options=0
+```
+* `-v` & `keepsyms=1` — Verbose boot output and readable kernel panic symbol diagnostics.
+* `applbkl=0 -applbklbeta` — Configures `AppleBacklightFixup.kext` behavior for macOS Sequoia/Tahoe compatibility.
+* `agdpmod=vit9696` — Prevents black screen issues on the dedicated NVIDIA Kepler GPU.
+* `-no_compat_check` — Bypasses SMBIOS board-ID compatibility checks on newer macOS releases.
+* `-amfipassbeta` — Enables `AMFIPass.kext` support on macOS Sequoia and Tahoe for OCLP root patching.
+* `-btlfxboardid` — Ensures `BlueToolFixup.kext` initializes properly across SMBIOS board IDs.
+* `ipc_control_port_options=0` — Prevents Mach IPC control port panics on newer macOS kernels.
+
+### Key Kexts & ACPI Patches Included
+* **`ForgedInvariant.kext`** — Fixes TSC / invariant timestamp synchronization on Haswell systems.
+* **`AppleBacklightFixup.kext`** — Smooth display brightness control paired with custom ACPI backlight patches (`Fn+F5` / `Fn+F6` LCD brightness hotkeys).
+* **`VoodooHDA_BL.kext`** — Bootloader-injected VoodooHDA build with embedded `IOAudioFamily` for SIP-enabled audio.
+* **`AsusSMC.kext` & `VoodooPS2Controller.kext`** — Paired with `EC0` to `EC` rename and `SSDT-FNLevel.aml` for native **`Fn+F3` / `Fn+F4` keyboard illumination**, **`Fn+F5` / `Fn+F6` LCD brightness**, and ELAN/Synaptics trackpad gestures.
+* **Custom USB Port Mapping** — Tailored specifically to the G750JX's 4x USB 3.0 ports, internal webcam, and Bluetooth controller.
+
+---
+
+## 6. Post-Installation Setup
+
+* **Part A — Graphics Acceleration (OCLP v3.0.0 RC5):** Install OpenCore Legacy Patcher v3.0.0 RC5. Either install the matching Kernel Debug Kit (KDK) offline first or connect via Ethernet (Atheros AR8171 works out of the box) and run **Post-Install Root Patch**, then reboot. Once OCLP 3.0.0 final is released, users can update OCLP and re-patch.
+* **Part B — Audio Configuration (`VoodooHDA_BL` + Multi-Output):** Open **Audio MIDI Setup**, click `+` → **Create Multi-Output Device**, check both **Front/Internal Speakers** and **Rear/Subwoofer** outputs, and set the Multi-Output Device as your default sound output.
+* **Part C — Wi-Fi & Bluetooth (AW-CE123H):** Please keep the exact order of the kext files that are already set in the included `config.plist`, and **absolutely do not interchange the order of `BrcmFirmwareData.kext` and `BrcmPatchRAM3.kext`** (swapping them will cause immediate kernel panics/reboots). Also keep `bluetoothExternalDongleFailed` and `bluetoothInternalControllerInfo` in NVRAM.
+* **Part D — AirDrop & Continuity:** Verify your Wi-Fi (AzureWave AW-CE123H / BCM94352HMB) is assigned as `en0` (`Built-In`) and your Ethernet (`AtherosE2200Ethernet`) is assigned as `en1` so `awdl0` (Apple Wireless Direct Link) initializes properly for AirDrop and Apple services.
+* **Part E — Power Management & Sleep Stability:** Run in Terminal to force pure S3 sleep and lock `sleepimage`:
+  ```bash
+  sudo pmset -a hibernatemode 0 && sudo pmset -a standby 0 && sudo pmset -a autopoweroff 0
+  sudo rm -f /var/vm/sleepimage && sudo touch /var/vm/sleepimage && sudo chflags uchg /var/vm/sleepimage
+  ```
+
+---
+
+## 7. Known Issues & Hardware Quirks
+
+* **Front Wi-Fi Status LED:** The physical Wi-Fi LED on the front lip of the G750JX will not illuminate with aftermarket Wi-Fi cards (such as the AW-CE123H / BCM94352HMB) due to mini-PCIe pin-out differences. This does not affect wireless performance.
+* **macOS System Updates:** Updating macOS Sequoia or Tahoe via Software Update reverts OCLP root patches; boot back into macOS and re-run **Post-Install Root Patch** in OCLP.
+
+---
+
+## 8. Credits & Acknowledgments
+
+* **RehabMan** — For `AppleBacklightFixup.kext` and foundational ASUS laptop ACPI/DSDT patches.
+* **The Dortania Team** — For the comprehensive OpenCore Install Guide, post-install documentation, and OpenCore Legacy Patcher (OCLP).
+* **Slice (`SergeySlice`)** — For developing and maintaining VoodooHDA and integrating the Bootloader (`BL`) release.
+* **chris1111** — For engineering the `VoodooHDA_BL` bootloader-injection build with embedded `IOAudioFamily` support.
+* **ChefKiss (`ChefKissInc`)** — For developing `ForgedInvariant.kext`.
+* **MaLd0n** — For past ACPI/DSDT patching assistance on the ASUS G750JX.
+* **Acidanthera** — For OpenCorePkg, `Lilu`, `VirtualSMC`, `AirportBrcmFixup`, `BrcmPatchRAM`, `AppleALC`, and `AMFIPass`.
+* **CorpNewt** — For `GenSMBIOS`, `ProperTree`, and `USBMap`.
