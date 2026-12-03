@@ -1,7 +1,7 @@
 # ASUS ROG G750JX — OpenCore UEFI Guide (macOS Sequoia & Tahoe)
 
 **Maintained by:** `oSxFr33k`  
-**Repository:** `github.com/osxfr33k/Asus-G750JX`  
+**Repository:** `github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide`  
 **Supported OS:** macOS Sequoia (15.x) & macOS Tahoe (26.x)  
 **Bootloader:** OpenCore UEFI  
 **Release Status:** Final Archived Release (No Further Updates Planned)
