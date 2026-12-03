@@ -74,7 +74,7 @@ Do **not** delete or disable the `UEFI -> ReservedMemory` entries in `config.pli
 
 ## 4. Pre-Installation & `EFI` Folder Setup
 
-1. **Download the Attached `EFI` Folder:** Download the pre-configured OpenCore UEFI `EFI` folder attached directly in this GitHub repository (`github.com/osxfr33k/Asus-G750JX`). This same `EFI` structure is designed to work on both your **macOS Installer USB** and your **internal macOS SSD**.
+1. **Download the Attached `EFI` Folder:** Download the pre-configured OpenCore UEFI `EFI` folder attached directly in this GitHub repository (`github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide`). This same `EFI` structure is designed to work on both your **macOS Installer USB** and your **internal macOS SSD**.
 2. **Generate Unique SMBIOS Serials (Mandatory Before SSD Use):**
    Before copying the `EFI` folder to your internal SSD (and before signing into Apple ID / iCloud), generate unique serial numbers using **[GenSMBIOS](https://github.com/corpnewt/GenSMBIOS)**:
    * Update the following fields under `PlatformInfo -> Generic` in `config.plist`:
