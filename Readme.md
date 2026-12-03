@@ -12,7 +12,7 @@
 ---
 
 ## 1. Overview & Scope
-This repository provides a complete, pre-configured, and stable **OpenCore UEFI `EFI` folder**—attached directly in the GitHub repository (`github.com/osxfr33k/Asus-G750JX`)—specifically tailored for the **ASUS ROG G750JX** laptop running **macOS Sequoia** and **macOS Tahoe**.
+This repository provides a complete, pre-configured, and stable **OpenCore UEFI `EFI` folder**—attached directly in the GitHub repository (`github.com/osxfr33k/Asus-G750JX-Tahoe-Sequoia-Guide`) - specifically tailored for the **ASUS ROG G750JX** laptop running **macOS Sequoia** and **macOS Tahoe**.
 
 * **What This Guide Covers:** Critical BIOS/NVRAM precautions, pre-installation SMBIOS setup, hardware-specific OpenCore configurations, post-install root patching with OpenCore Legacy Patcher (OCLP), audio/wireless setup, and known hardware quirks.
 * **What This Guide Does NOT Cover:** Step-by-step instructions on how to create a macOS installer USB or walk through the standard macOS installation wizard. For general Hackintosh setup procedures, refer to the official **[Dortania OpenCore Install Guide](https://dortania.github.io/OpenCore-Install-Guide/)** as well as the **InsanelyMac**, **tonymacx86**, and **Olarila** forums.
